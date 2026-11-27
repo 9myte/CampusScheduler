@@ -1,0 +1,3087 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Campus Event Scheduler & Conflict Detector</title>
+  <style>
+    /* ==========================================================================
+       MODERN SAAS DESIGN SYSTEM
+       - Neutral Slate / Deep Charcoal Dark Mode (Default)
+       - Light Mode Support
+       - Elegant Indigo Accent (#6366f1)
+       - Rounded Cards, Crisp Typography, Subtle Shadows & Borders
+       ========================================================================== */
+    :root {
+      --font-main: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+      /* Dark Theme (Default) */
+      --bg-app: #090d16;
+      --bg-sidebar: #0d121f;
+      --bg-card: #131a29;
+      --bg-card-hover: #182236;
+      --bg-input: #0b101c;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-hover: rgba(255, 255, 255, 0.16);
+
+      --text-main: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --accent-soft: rgba(99, 102, 241, 0.12);
+      --accent-glow: rgba(99, 102, 241, 0.25);
+
+      --success: #10b981;
+      --success-soft: rgba(16, 185, 129, 0.12);
+      --success-border: rgba(16, 185, 129, 0.3);
+
+      --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.12);
+      --warning-border: rgba(245, 158, 11, 0.3);
+
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.12);
+      --danger-border: rgba(239, 68, 68, 0.3);
+
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.25);
+      --shadow-card: 0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+      --shadow-modal: 0 25px 50px -12px rgba(0, 0, 0, 0.65);
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 20px;
+      --radius-full: 9999px;
+    }
+
+    [data-theme="light"] {
+      --bg-app: #f8fafc;
+      --bg-sidebar: #ffffff;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --bg-input: #f8fafc;
+      --border-subtle: #e2e8f0;
+      --border-hover: #cbd5e1;
+
+      --text-main: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+      --accent-soft: rgba(79, 70, 229, 0.08);
+      --accent-glow: rgba(79, 70, 229, 0.18);
+
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --success-border: #a7f3d0;
+
+      --warning: #d97706;
+      --warning-soft: #fffbeb;
+      --warning-border: #fde68a;
+
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --danger-border: #fecaca;
+
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05);
+      --shadow-card: 0 10px 30px -10px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.04);
+      --shadow-modal: 0 25px 50px -12px rgba(15, 23, 42, 0.2);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-main);
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      display: flex;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ==========================================================================
+       SIDEBAR NAVIGATION
+       ========================================================================== */
+    .sidebar {
+      width: 260px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 40;
+      padding: 24px 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 4px 8px 24px 8px;
+      border-bottom: 1px solid var(--border-subtle);
+      margin-bottom: 20px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, var(--accent), #818cf8);
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      box-shadow: 0 4px 12px var(--accent-glow);
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      color: var(--text-main);
+    }
+
+    .brand-subtitle {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      font-weight: 600;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      list-style: none;
+      flex: 1;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      color: var(--text-secondary);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      text-decoration: none;
+      user-select: none;
+    }
+
+    .nav-item:hover {
+      background: var(--bg-card-hover);
+      color: var(--text-main);
+    }
+
+    .nav-item.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+      border: 1px solid rgba(99, 102, 241, 0.25);
+    }
+
+    .nav-item svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    .nav-badge {
+      margin-left: auto;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+      font-weight: 600;
+    }
+
+    .badge-alert {
+      background: var(--warning-soft);
+      color: var(--warning);
+      border: 1px solid var(--warning-border);
+    }
+
+    .badge-count {
+      background: var(--border-subtle);
+      color: var(--text-secondary);
+    }
+
+    .sidebar-footer {
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .status-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+      padding: 4px 8px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--success);
+      border-radius: 50%;
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.6);
+      transition: all 0.2s ease;
+    }
+
+    .status-dot.local {
+      background: #6366f1;
+      box-shadow: 0 0 8px rgba(99, 102, 241, 0.6);
+    }
+
+    .status-dot.offline {
+      background: var(--warning);
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.6);
+    }
+
+    .theme-toggle-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      padding: 8px 12px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .theme-toggle-btn:hover {
+      background: var(--bg-card-hover);
+      color: var(--text-main);
+    }
+
+    /* ==========================================================================
+       MAIN CONTENT LAYOUT
+       ========================================================================== */
+    .main-wrapper {
+      margin-left: 260px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    .top-header {
+      padding: 24px 36px 20px 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: transparent;
+      border-bottom: 1px solid var(--border-subtle);
+      position: sticky;
+      top: 0;
+      backdrop-filter: blur(12px);
+      background: rgba(9, 13, 22, 0.85);
+      z-index: 30;
+    }
+
+    [data-theme="light"] .top-header {
+      background: rgba(248, 250, 252, 0.85);
+    }
+
+    .header-text h1 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .header-text p {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .date-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      padding: 8px 14px;
+      border-radius: var(--radius-md);
+      font-weight: 500;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 18px;
+      font-size: 13.5px;
+      font-weight: 600;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+      user-select: none;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+      box-shadow: 0 4px 14px var(--accent-glow);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px var(--accent-glow);
+    }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border-color: var(--border-subtle);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-hover);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: white;
+    }
+
+    .btn-danger:hover {
+      background: #dc2626;
+    }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 12px;
+      border-radius: var(--radius-sm);
+    }
+
+    .content-area {
+      padding: 28px 36px 48px 36px;
+      max-width: 1400px;
+      width: 100%;
+    }
+
+    /* Views container */
+    .view-panel {
+      display: none;
+    }
+
+    .view-panel.active {
+      display: block;
+      animation: fadeIn 0.25s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==========================================================================
+       DASHBOARD METRICS CARDS
+       ========================================================================== */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+      margin-bottom: 28px;
+    }
+
+    .metric-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-card);
+      position: relative;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+
+    .metric-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-hover);
+    }
+
+    .metric-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .metric-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .metric-icon-box {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .metric-value {
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -1px;
+      color: var(--text-main);
+      line-height: 1;
+    }
+
+    .metric-footer {
+      margin-top: 10px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .card-conflict .metric-icon-box {
+      background: var(--warning-soft);
+      color: var(--warning);
+    }
+
+    /* ==========================================================================
+       CONFLICT DETECTION PANEL (VISUALLY PROMINENT)
+       ========================================================================== */
+    .conflict-checker-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      padding: 26px 30px;
+      margin-bottom: 32px;
+      box-shadow: var(--shadow-card);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .conflict-checker-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent), #818cf8, #c084fc);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .panel-title-group h2 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .panel-title-group p {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .badge-viva {
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+    }
+
+    .checker-form {
+      display: grid;
+      grid-template-columns: 2fr 1.3fr 1fr 1fr 1.5fr auto;
+      gap: 14px;
+      align-items: flex-end;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      letter-spacing: 0.2px;
+    }
+
+    .form-input, .form-select {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      color: var(--text-main);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      width: 100%;
+      font-family: inherit;
+    }
+
+    .form-input:focus, .form-select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    .venue-chips {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .chip-label {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .chip {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-full);
+      padding: 3px 10px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .chip:hover {
+      background: var(--bg-card-hover);
+      color: var(--text-main);
+      border-color: var(--border-hover);
+    }
+
+    /* Result Feedback Card */
+    .result-container {
+      margin-top: 22px;
+    }
+
+    .feedback-card {
+      border-radius: var(--radius-lg);
+      padding: 18px 22px;
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      animation: fadeIn 0.3s ease-out;
+    }
+
+    .feedback-success {
+      background: var(--success-soft);
+      border: 1px solid var(--success-border);
+      color: var(--text-main);
+    }
+
+    .feedback-conflict {
+      background: var(--warning-soft);
+      border: 1px solid var(--warning-border);
+      color: var(--text-main);
+    }
+
+    .feedback-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-weight: bold;
+      font-size: 16px;
+    }
+
+    .feedback-success .feedback-icon {
+      background: var(--success);
+      color: white;
+    }
+
+    .feedback-conflict .feedback-icon {
+      background: var(--warning);
+      color: black;
+    }
+
+    .feedback-content {
+      flex: 1;
+    }
+
+    .feedback-headline {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .feedback-success .feedback-headline {
+      color: var(--success);
+    }
+
+    .feedback-conflict .feedback-headline {
+      color: var(--warning);
+    }
+
+    .feedback-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .conflict-breakdown {
+      display: grid;
+      grid-template-columns: repeat(3, auto);
+      gap: 16px;
+      background: rgba(0, 0, 0, 0.2);
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      margin-top: 8px;
+      font-size: 12px;
+    }
+
+    [data-theme="light"] .conflict-breakdown {
+      background: rgba(255, 255, 255, 0.6);
+    }
+
+    .breakdown-item strong {
+      display: block;
+      color: var(--text-muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* ==========================================================================
+       MODERN DATA TABLE
+       ========================================================================== */
+    .section-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      padding: 24px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 28px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .section-header h3 {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .table-container {
+      overflow-x: auto;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 13.5px;
+    }
+
+    .table th {
+      background: var(--bg-input);
+      color: var(--text-muted);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      font-weight: 600;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .table td {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      vertical-align: middle;
+    }
+
+    .table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .table tr:hover td {
+      background: var(--bg-card-hover);
+    }
+
+    .event-title-cell {
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .venue-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      padding: 3px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: var(--radius-full);
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    .status-scheduled {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(99, 102, 241, 0.25);
+    }
+
+    .status-upcoming {
+      background: var(--success-soft);
+      color: var(--success);
+      border: 1px solid var(--success-border);
+    }
+
+    .status-conflict {
+      background: var(--warning-soft);
+      color: var(--warning);
+      border: 1px solid var(--warning-border);
+    }
+
+    .status-completed {
+      background: var(--border-subtle);
+      color: var(--text-muted);
+    }
+
+    .actions-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 6px;
+      cursor: pointer;
+      color: var(--text-muted);
+      transition: all 0.15s;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-input);
+      color: var(--text-main);
+      border-color: var(--border-subtle);
+    }
+
+    .icon-btn-danger:hover {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: var(--danger-border);
+    }
+
+    /* ==========================================================================
+       EVENTS PAGE: SEARCH & FILTERS
+       ========================================================================== */
+    .filter-bar {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .search-box {
+      flex: 1;
+      min-width: 260px;
+      position: relative;
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      width: 16px;
+      height: 16px;
+    }
+
+    .search-box input {
+      padding-left: 38px;
+    }
+
+    /* ==========================================================================
+       SCHEDULE PAGE (VERTICAL TIMELINE VIEW)
+       ========================================================================== */
+    .schedule-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 14px 20px;
+    }
+
+    .date-nav {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .timeline-container {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      padding: 24px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .timeline-slot {
+      display: grid;
+      grid-template-columns: 80px 1fr;
+      min-height: 58px;
+      border-top: 1px solid var(--border-subtle);
+      position: relative;
+    }
+
+    .slot-time {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-family: var(--font-mono);
+      padding-top: 6px;
+    }
+
+    .slot-content {
+      padding: 6px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .timeline-event-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-left: 4px solid var(--accent);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: transform 0.15s;
+    }
+
+    .timeline-event-card:hover {
+      transform: translateX(4px);
+    }
+
+    .timeline-event-card.conflict-card {
+      border-left-color: var(--warning);
+      background: var(--warning-soft);
+      border-color: var(--warning-border);
+    }
+
+    .timeline-event-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .timeline-event-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* ==========================================================================
+       CONFLICTS PAGE
+       ========================================================================== */
+    .conflicts-header-banner {
+      background: var(--warning-soft);
+      border: 1px solid var(--warning-border);
+      border-radius: var(--radius-lg);
+      padding: 18px 24px;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .conflict-cards-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .conflict-item-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: var(--shadow-card);
+      border-left: 4px solid var(--warning);
+    }
+
+    .conflict-item-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .conflict-pair-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .conflict-details-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      font-size: 12.5px;
+    }
+
+    .conflict-suggestion-box {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      background: rgba(99, 102, 241, 0.08);
+      border-left: 3px solid var(--accent);
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+    }
+
+    /* ==========================================================================
+       SETTINGS & VIVA CHEAT SHEET PAGE
+       ========================================================================== */
+    .accordion {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .accordion-item {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .accordion-trigger {
+      padding: 14px 18px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-main);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+    }
+
+    .accordion-trigger:hover {
+      background: var(--bg-card-hover);
+    }
+
+    .accordion-content {
+      padding: 0 18px 16px 18px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      border-top: 1px solid var(--border-subtle);
+      display: none;
+    }
+
+    .accordion-item.open .accordion-content {
+      display: block;
+    }
+
+    .code-box {
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #38bdf8;
+      margin: 8px 0;
+      overflow-x: auto;
+    }
+
+    /* ==========================================================================
+       MODALS
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      width: 90%;
+      max-width: 520px;
+      box-shadow: var(--shadow-modal);
+      overflow: hidden;
+      transform: scale(0.95);
+      transition: transform 0.2s ease;
+    }
+
+    .modal-backdrop.open .modal-card {
+      transform: scale(1);
+    }
+
+    .modal-header {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-header h3 {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .modal-body {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .modal-footer {
+      padding: 16px 24px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      background: var(--bg-input);
+    }
+
+    /* ==========================================================================
+       TOAST NOTIFICATIONS
+       ========================================================================== */
+    .toast-container {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 200;
+    }
+
+    .toast {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px 18px;
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow-modal);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 280px;
+      animation: slideToast 0.25s ease-out;
+      border-left: 4px solid var(--accent);
+    }
+
+    .toast.success { border-left-color: var(--success); }
+    .toast.warning { border-left-color: var(--warning); }
+    .toast.danger { border-left-color: var(--danger); }
+
+    @keyframes slideToast {
+      from { transform: translateX(40px); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+      .checker-form {
+        grid-template-columns: 1fr 1fr;
+      }
+      .metrics-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .sidebar {
+        width: 220px;
+      }
+      .main-wrapper {
+        margin-left: 220px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==========================================================================
+       SIDEBAR NAVIGATION
+       ========================================================================== -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">CampusSync</div>
+        <div class="brand-subtitle">Conflict Detector</div>
+      </div>
+    </div>
+
+    <ul class="nav-list">
+      <li class="nav-item active" onclick="switchTab('dashboard')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7"></rect>
+          <rect x="14" y="3" width="7" height="7"></rect>
+          <rect x="14" y="14" width="7" height="7"></rect>
+          <rect x="3" y="14" width="7" height="7"></rect>
+        </svg>
+        <span>Dashboard</span>
+      </li>
+
+      <li class="nav-item" onclick="switchTab('events')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 2v4"></path>
+          <path d="M16 2v4"></path>
+          <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+          <path d="M3 10h18"></path>
+        </svg>
+        <span>Events</span>
+        <span class="nav-badge badge-count" id="sidebar-total-badge">12</span>
+      </li>
+
+      <li class="nav-item" onclick="switchTab('schedule')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+        <span>Schedule</span>
+      </li>
+
+      <li class="nav-item" onclick="switchTab('conflicts')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+          <line x1="12" y1="9" x2="12" y2="13"></line>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+        <span>Conflicts</span>
+        <span class="nav-badge badge-alert" id="sidebar-conflicts-badge">2</span>
+      </li>
+
+      <li class="nav-item" onclick="switchTab('settings')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        <span>Settings & Viva</span>
+      </li>
+    </ul>
+
+    <div class="sidebar-footer">
+      <div class="status-indicator" id="server-status-indicator" title="Backend connection status">
+        <span class="status-dot" id="server-status-dot"></span>
+        <span id="server-status-text">Connecting...</span>
+      </div>
+
+      <button class="theme-toggle-btn" onclick="toggleTheme()">
+        <span id="theme-btn-label">🌙 Dark Mode</span>
+        <span style="font-size: 11px; opacity: 0.7;">Toggle</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ==========================================================================
+       MAIN CONTENT CONTAINER
+       ========================================================================== -->
+  <div class="main-wrapper">
+    <!-- Header -->
+    <header class="top-header">
+      <div class="header-text">
+        <h1>Campus Scheduler</h1>
+        <p>Plan smarter. Detect conflicts before they happen.</p>
+      </div>
+
+      <div class="header-actions">
+        <div class="date-chip">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+          <span id="today-display">Monday, Oct 5, 2026</span>
+        </div>
+
+        <button class="btn btn-primary" onclick="openAddModal()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          <span>+ Add Event</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="content-area">
+
+      <!-- ======================================================================
+           TAB 1: MAIN DASHBOARD
+           ====================================================================== -->
+      <section id="view-dashboard" class="view-panel active">
+        <!-- 4 Statistics Cards -->
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-header">
+              <span class="metric-title">Total Events</span>
+              <div class="metric-icon-box">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+              </div>
+            </div>
+            <div class="metric-value" id="stat-total">12</div>
+            <div class="metric-footer">
+              <span>Across all campus venues</span>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-header">
+              <span class="metric-title">Today's Events</span>
+              <div class="metric-icon-box">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+              </div>
+            </div>
+            <div class="metric-value" id="stat-today">4</div>
+            <div class="metric-footer">
+              <span>Scheduled for Oct 5</span>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-header">
+              <span class="metric-title">Upcoming</span>
+              <div class="metric-icon-box">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>
+              </div>
+            </div>
+            <div class="metric-value" id="stat-upcoming">7</div>
+            <div class="metric-footer">
+              <span>Next 7 academic days</span>
+            </div>
+          </div>
+
+          <div class="metric-card card-conflict">
+            <div class="metric-header">
+              <span class="metric-title">Conflicts</span>
+              <div class="metric-icon-box">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+              </div>
+            </div>
+            <div class="metric-value" id="stat-conflicts">2</div>
+            <div class="metric-footer">
+              <span style="color: var(--warning); font-weight: 600;">Requires venue resolution</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dedicated Conflict Detection Panel -->
+        <div class="conflict-checker-card">
+          <div class="panel-header">
+            <div class="panel-title-group">
+              <h2>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" color="var(--accent)"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg>
+                Check for Scheduling Conflicts
+              </h2>
+              <p>Test room availability and detect overlapping timings instantly before confirming.</p>
+            </div>
+            <span class="badge-viva">Core Conflict Engine</span>
+          </div>
+
+          <form id="conflict-checker-form" onsubmit="handleConflictCheck(event)">
+            <div class="checker-form">
+              <div class="form-group">
+                <label>Event Name</label>
+                <input type="text" id="chk-name" class="form-input" placeholder="e.g. AI Guest Lecture" required value="AI Seminar on Deep Learning">
+              </div>
+
+              <div class="form-group">
+                <label>Date</label>
+                <input type="date" id="chk-date" class="form-input" required value="2026-10-05">
+              </div>
+
+              <div class="form-group">
+                <label>Start Time</label>
+                <input type="time" id="chk-start" class="form-input" required value="11:00">
+              </div>
+
+              <div class="form-group">
+                <label>End Time</label>
+                <input type="time" id="chk-end" class="form-input" required value="13:00">
+              </div>
+
+              <div class="form-group">
+                <label>Venue *</label>
+                <select id="chk-venue" class="form-select" required onchange="handleVenueChange('chk')">
+                  <option value="A Block">A Block</option>
+                  <option value="B Block">B Block</option>
+                  <option value="P Block">P Block</option>
+                  <option value="N Block">N Block</option>
+                  <option value="German Hanger">German Hanger</option>
+                </select>
+              </div>
+
+              <div class="form-group" id="chk-room-group">
+                <label>Room Number *</label>
+                <select id="chk-room" class="form-select" required>
+                  <option value="101">Room 101</option>
+                  <option value="102">Room 102</option>
+                  <option value="103">Room 103</option>
+                  <option value="201">Room 201</option>
+                  <option value="202">Room 202</option>
+                  <option value="301">Room 301</option>
+                  <option value="401">Room 401</option>
+                </select>
+              </div>
+
+              <button type="submit" class="btn btn-primary" style="height: 42px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <span>Check Availability</span>
+              </button>
+            </div>
+
+            <div class="venue-chips">
+              <span class="chip-label">Quick Test Locations:</span>
+              <span class="chip" onclick="setCheckerLocation('A Block', '101')">A Block · Room 101 (Has Conflict)</span>
+              <span class="chip" onclick="setCheckerLocation('A Block', '102')">A Block · Room 102 (Free)</span>
+              <span class="chip" onclick="setCheckerLocation('B Block', '201')">B Block · Room 201</span>
+              <span class="chip" onclick="setCheckerLocation('German Hanger', '')">German Hanger (No Room)</span>
+            </div>
+          </form>
+
+          <!-- Result Area -->
+          <div id="conflict-result-box" class="result-container" style="display: none;">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+
+        <!-- Upcoming Events List -->
+        <div class="section-card">
+          <div class="section-header">
+            <h3>Upcoming Events</h3>
+            <button class="btn btn-secondary btn-sm" onclick="switchTab('events')">
+              <span>View All Events</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+          </div>
+
+          <div class="table-container">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Event Name</th>
+                  <th>Date</th>
+                  <th>Time</th>
+                  <th>Venue</th>
+                  <th>Organizer</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="dashboard-events-tbody">
+                <!-- Injected via JavaScript -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================================================================
+           TAB 2: EVENTS MANAGEMENT
+           ====================================================================== -->
+      <section id="view-events" class="view-panel">
+        <div class="section-card">
+          <div class="section-header">
+            <div>
+              <h3>Event Directory</h3>
+              <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">Search, filter, update, or remove campus events.</p>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="openAddModal()">
+              <span>+ Add Event</span>
+            </button>
+          </div>
+
+          <!-- Filter & Search Bar -->
+          <div class="filter-bar">
+            <div class="search-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              <input type="text" id="event-search-input" class="form-input" placeholder="Search event name or organizer..." oninput="applyFilters()">
+            </div>
+
+            <select id="filter-venue" class="form-select" style="width: auto; min-width: 150px;" onchange="applyFilters()">
+              <option value="">All Venues</option>
+              <option value="A Block">A Block</option>
+              <option value="B Block">B Block</option>
+              <option value="P Block">P Block</option>
+              <option value="N Block">N Block</option>
+              <option value="German Hanger">German Hanger</option>
+            </select>
+
+            <select id="filter-status" class="form-select" style="width: auto; min-width: 140px;" onchange="applyFilters()">
+              <option value="">All Statuses</option>
+              <option value="Conflict">Conflict Only</option>
+              <option value="Scheduled">Scheduled</option>
+              <option value="Upcoming">Upcoming</option>
+            </select>
+
+            <input type="date" id="filter-date" class="form-input" style="width: auto;" onchange="applyFilters()">
+
+            <button class="btn btn-secondary btn-sm" onclick="resetFilters()">Reset</button>
+          </div>
+
+          <div class="table-container">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Event Name</th>
+                  <th>Date</th>
+                  <th>Time</th>
+                  <th>Venue</th>
+                  <th>Organizer</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="all-events-tbody">
+                <!-- Dynamically rendered -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================================================================
+           TAB 3: SCHEDULE / TIMELINE
+           ====================================================================== -->
+      <section id="view-schedule" class="view-panel">
+        <div class="schedule-toolbar">
+          <div class="date-nav">
+            <button class="btn btn-secondary btn-sm" onclick="shiftScheduleDay(-1)">◀ Prev Day</button>
+            <input type="date" id="schedule-day-picker" class="form-input" style="width: auto; font-weight: 600;" value="2026-10-05" onchange="renderScheduleTimeline()">
+            <button class="btn btn-secondary btn-sm" onclick="shiftScheduleDay(1)">Next Day ▶</button>
+            <button class="btn btn-secondary btn-sm" onclick="setScheduleToOct5()">Today (Oct 5)</button>
+          </div>
+
+          <div style="font-size: 13px; color: var(--text-muted);">
+            <span id="schedule-count-label">4 events scheduled</span>
+          </div>
+        </div>
+
+        <div class="timeline-container">
+          <div id="timeline-hours-list">
+            <!-- Rendered via JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================================================================
+           TAB 4: CONFLICTS DIRECTORY
+           ====================================================================== -->
+      <section id="view-conflicts" class="view-panel">
+        <div class="conflicts-header-banner">
+          <div>
+            <h3 style="font-size: 16px; font-weight: 700; color: var(--warning);">
+              ⚠ Active Conflicts Detected
+            </h3>
+            <p style="font-size: 13px; color: var(--text-secondary); margin-top: 3px;">
+              Events scheduled in the same room with overlapping time intervals.
+            </p>
+          </div>
+          <span class="badge-viva" style="background: var(--warning-soft); color: var(--warning); border-color: var(--warning-border);">
+            High Priority
+          </span>
+        </div>
+
+        <div id="conflicts-cards-container" class="conflict-cards-list">
+          <!-- Dynamically populated -->
+        </div>
+      </section>
+
+      <!-- ======================================================================
+           TAB 5: SETTINGS & VIVA GUIDE
+           ====================================================================== -->
+      <section id="view-settings" class="view-panel">
+        <div class="section-card">
+          <div class="section-header">
+            <h3>Campus Configuration & CSV Management</h3>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+            <div style="background: var(--bg-input); border: 1px solid var(--border-subtle); padding: 18px; border-radius: var(--radius-md);">
+              <h4 style="font-size: 14px; margin-bottom: 8px;">Storage Controls</h4>
+              <p style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 14px;">
+                Directly manage and inspect the project's CSV database (<code style="color: var(--accent);">events.csv</code>).
+              </p>
+              <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <button class="btn btn-secondary btn-sm" onclick="resetToSampleEvents()">
+                  Reset 12 Sample Events
+                </button>
+                <button class="btn btn-primary btn-sm" onclick="exportEventsToCSV()">
+                  Export / Download events.csv
+                </button>
+                <a href="/api/events" id="raw-json-link" target="_blank" class="btn btn-secondary btn-sm">
+                  View Raw JSON
+                </a>
+              </div>
+            </div>
+
+            <div style="background: var(--bg-input); border: 1px solid var(--border-subtle); padding: 18px; border-radius: var(--radius-md);">
+              <h4 style="font-size: 14px; margin-bottom: 8px;">System Information</h4>
+              <ul style="font-size: 12.5px; color: var(--text-secondary); list-style: none; display: flex; flex-direction: column; gap: 6px;">
+                <li>• <strong>Architecture:</strong> Python 3 + Standard Library HTTP Server</li>
+                <li>• <strong>Database:</strong> CSV (<code style="color: var(--accent);">events.csv</code>)</li>
+                <li>• <strong>Reference Date:</strong> 2026-10-05</li>
+                <li>• <strong>Time Format:</strong> 24-Hour (HH:MM)</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Viva Guide -->
+        <div class="section-card">
+          <div class="section-header">
+            <div>
+              <h3>Viva Examination Cheat Sheet & Q&A</h3>
+              <p style="font-size: 13px; color: var(--text-muted);">Quick explanations for professors and examiners.</p>
+            </div>
+          </div>
+
+          <div class="accordion">
+            <div class="accordion-item open">
+              <div class="accordion-trigger" onclick="toggleAccordion(this)">
+                <span>Q1: How does the conflict detection function work?</span>
+                <span class="chevron">▼</span>
+              </div>
+              <div class="accordion-content">
+                <p>
+                  "The function <code>check_conflict()</code> iterates through all existing events. For each event, it verifies whether the <strong>date</strong> and <strong>venue</strong> match. If both match, it applies the interval overlap condition:"
+                </p>
+                <div class="code-box">
+if new_start &lt; existing_end and new_end &gt; existing_start:
+    return conflicting_event
+                </div>
+                <p>
+                  If all checks pass without overlap, it returns <code>None</code>, signifying that the room is available.
+                </p>
+              </div>
+            </div>
+
+            <div class="accordion-item">
+              <div class="accordion-trigger" onclick="toggleAccordion(this)">
+                <span>Q2: Why is the condition <code>start1 &lt; end2 and end1 &gt; start2</code> correct?</span>
+                <span class="chevron">▼</span>
+              </div>
+              <div class="accordion-content">
+                <p>
+                  Two intervals [A, B] and [C, D] fail to overlap <em>only</em> if one strictly precedes the other (i.e., B ≤ C or D ≤ A). By applying De Morgan's Law to negate the non-overlapping condition, we obtain:
+                </p>
+                <div class="code-box">
+Overlap = not (B &lt;= C or D &lt;= A) = (B &gt; C and A &lt; D)
+                </div>
+                <p>
+                  In our code: <code>new_start &lt; existing_end and new_end &gt; existing_start</code>. This handles partial overlaps, complete containment, and identical start/end times in a single line!
+                </p>
+              </div>
+            </div>
+
+            <div class="accordion-item">
+              <div class="accordion-trigger" onclick="toggleAccordion(this)">
+                <span>Q3: Why use CSV rather than an SQL database?</span>
+                <span class="chevron">▼</span>
+              </div>
+              <div class="accordion-content">
+                <p>
+                  CSV files are lightweight, human-readable, portable, and require no third-party database engines. Python includes the built-in <code>csv</code> module, making the project 100% self-contained and beginner-explainable.
+                </p>
+              </div>
+            </div>
+
+            <div class="accordion-item">
+              <div class="accordion-trigger" onclick="toggleAccordion(this)">
+                <span>Q4: What is the time complexity of conflict detection?</span>
+                <span class="chevron">▼</span>
+              </div>
+              <div class="accordion-content">
+                <p>
+                  Checking a single new event against <em>N</em> existing events takes <strong>O(N)</strong> linear time. Finding all conflicts across all pairs of events in the schedule takes <strong>O(N²)</strong> time using a nested loop. For a campus calendar with dozens of events, this executes in less than 1 millisecond.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL: ADD EVENT
+       ========================================================================== -->
+  <div id="add-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Add New Campus Event</h3>
+        <button class="icon-btn" onclick="closeAddModal()">&times;</button>
+      </div>
+      <form id="add-event-form" onsubmit="submitAddEvent(event)">
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Event Name *</label>
+            <input type="text" id="add-name" class="form-input" placeholder="e.g. Annual Hackathon" required>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div class="form-group">
+              <label>Date *</label>
+              <input type="date" id="add-date" class="form-input" required value="2026-10-05">
+            </div>
+            <div class="form-group">
+              <label>Organizer</label>
+              <input type="text" id="add-organizer" class="form-input" placeholder="e.g. Coding Club" value="Coding Club">
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div class="form-group">
+              <label>Start Time (HH:MM) *</label>
+              <input type="time" id="add-start" class="form-input" required value="14:00">
+            </div>
+            <div class="form-group">
+              <label>End Time (HH:MM) *</label>
+              <input type="time" id="add-end" class="form-input" required value="16:00">
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div class="form-group">
+              <label>Venue *</label>
+              <select id="add-venue" class="form-select" required onchange="handleVenueChange('add')">
+                <option value="A Block">A Block</option>
+                <option value="B Block">B Block</option>
+                <option value="P Block">P Block</option>
+                <option value="N Block">N Block</option>
+                <option value="German Hanger">German Hanger</option>
+              </select>
+            </div>
+            <div class="form-group" id="add-room-group">
+              <label>Room Number *</label>
+              <select id="add-room" class="form-select" required>
+                <option value="101">Room 101</option>
+                <option value="102">Room 102</option>
+                <option value="103">Room 103</option>
+                <option value="201">Room 201</option>
+                <option value="202">Room 202</option>
+                <option value="301">Room 301</option>
+                <option value="401">Room 401</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="add-conflict-warning" style="display: none; padding: 10px 14px; background: var(--warning-soft); border: 1px solid var(--warning-border); border-radius: var(--radius-sm); font-size: 12px; color: var(--warning); margin-top: 10px;">
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeAddModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Event</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL: EDIT EVENT
+       ========================================================================== -->
+  <div id="edit-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Edit Event</h3>
+        <button class="icon-btn" onclick="closeEditModal()">&times;</button>
+      </div>
+      <form id="edit-event-form" onsubmit="submitEditEvent(event)">
+        <input type="hidden" id="edit-id">
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Event Name *</label>
+            <input type="text" id="edit-name" class="form-input" required>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div class="form-group">
+              <label>Date *</label>
+              <input type="date" id="edit-date" class="form-input" required>
+            </div>
+            <div class="form-group">
+              <label>Organizer</label>
+              <input type="text" id="edit-organizer" class="form-input">
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div class="form-group">
+              <label>Start Time *</label>
+              <input type="time" id="edit-start" class="form-input" required>
+            </div>
+            <div class="form-group">
+              <label>End Time *</label>
+              <input type="time" id="edit-end" class="form-input" required>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div class="form-group">
+              <label>Venue *</label>
+              <select id="edit-venue" class="form-select" required onchange="handleVenueChange('edit')">
+                <option value="A Block">A Block</option>
+                <option value="B Block">B Block</option>
+                <option value="P Block">P Block</option>
+                <option value="N Block">N Block</option>
+                <option value="German Hanger">German Hanger</option>
+              </select>
+            </div>
+            <div class="form-group" id="edit-room-group">
+              <label>Room Number *</label>
+              <select id="edit-room" class="form-select" required>
+                <option value="101">Room 101</option>
+                <option value="102">Room 102</option>
+                <option value="103">Room 103</option>
+                <option value="201">Room 201</option>
+                <option value="202">Room 202</option>
+                <option value="301">Room 301</option>
+                <option value="401">Room 401</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="edit-conflict-warning" style="display: none; padding: 10px 14px; background: var(--warning-soft); border: 1px solid var(--warning-border); border-radius: var(--radius-sm); font-size: 12px; color: var(--warning); margin-top: 10px;">
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeEditModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Update Event</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL: DELETE CONFIRMATION
+       ========================================================================== -->
+  <div id="delete-modal" class="modal-backdrop">
+    <div class="modal-card" style="max-width: 420px;">
+      <div class="modal-header">
+        <h3>Delete Event</h3>
+        <button class="icon-btn" onclick="closeDeleteModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size: 14px; color: var(--text-secondary);">
+          Are you sure you want to delete <strong id="delete-event-name" style="color: var(--text-main);"></strong>?
+        </p>
+        <p style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">
+          This action will immediately remove the event from <code style="color: var(--accent);">events.csv</code>.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeDeleteModal()">Cancel</button>
+        <button type="button" class="btn btn-danger" onclick="confirmDeleteEvent()">Delete Event</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- ==========================================================================
+       JAVASCRIPT LOGIC
+       ========================================================================== -->
+  <script>
+    // State
+    let allEvents = [];
+    let allConflicts = [];
+    let deleteTargetId = null;
+
+    // Format helper: 24h to 12h AM/PM
+    function formatTimeAMPM(time24) {
+      if (!time24) return "";
+      const [hStr, mStr] = time24.split(":");
+      let h = parseInt(hStr, 10);
+      const ampm = h >= 12 ? "PM" : "AM";
+      h = h % 12 || 12;
+      return `${h}:${mStr} ${ampm}`;
+    }
+
+    // Format Date helper: "2026-10-05" -> "Oct 5, 2026"
+    function formatDateNice(dateStr) {
+      if (!dateStr) return "";
+      const parts = dateStr.split("-");
+      if (parts.length !== 3) return dateStr;
+      const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      const mIdx = parseInt(parts[1], 10) - 1;
+      return `${months[mIdx]} ${parseInt(parts[2], 10)}, ${parts[0]}`;
+    }
+
+    // Toast manager
+    function showToast(message, type = "success") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      toast.className = `toast ${type}`;
+      toast.innerHTML = `
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          ${type === 'success' ? '<polyline points="20 6 9 17 4 12"></polyline>' : '<circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line>'}
+        </svg>
+        <span>${message}</span>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transform = "translateX(50px)";
+        toast.style.transition = "all 0.3s";
+        setTimeout(() => toast.remove(), 300);
+      }, 3500);
+    }
+
+    // Theme toggle
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute("data-theme") || "dark";
+      const next = current === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      localStorage.setItem("campus-theme", next);
+      document.getElementById("theme-btn-label").textContent = next === "dark" ? "🌙 Dark Mode" : "☀ Light Mode";
+    }
+
+    // Initialize Theme
+    const savedTheme = localStorage.getItem("campus-theme") || "dark";
+    document.documentElement.setAttribute("data-theme", savedTheme);
+    document.getElementById("theme-btn-label").textContent = savedTheme === "dark" ? "🌙 Dark Mode" : "☀ Light Mode";
+
+    // Tab Navigation
+    function switchTab(tabId) {
+      document.querySelectorAll(".nav-item").forEach(item => item.classList.remove("active"));
+      document.querySelectorAll(".view-panel").forEach(panel => panel.classList.remove("active"));
+
+      const targetNav = Array.from(document.querySelectorAll(".nav-item")).find(el => el.textContent.toLowerCase().includes(tabId));
+      if (targetNav) targetNav.classList.add("active");
+
+      const targetPanel = document.getElementById(`view-${tabId}`);
+      if (targetPanel) {
+        targetPanel.classList.add("active");
+      }
+
+      if (tabId === "schedule") {
+        renderScheduleTimeline();
+      } else if (tabId === "conflicts") {
+        renderConflictsPage();
+      }
+    }
+
+    // Accordion toggle
+    function toggleAccordion(elem) {
+      const item = elem.parentElement;
+      item.classList.toggle("open");
+    }
+
+    // Constants & Default Dataset
+    const REFERENCE_DATE = "2026-10-05";
+    let isServerConnected = false;
+
+    const SAMPLE_EVENTS = [
+      { id: "1", name: "Python Workshop", date: "2026-10-05", start: "10:00", end: "12:00", venue: "A Block", room: "101", organizer: "Coding Club", status: "Conflict" },
+      { id: "2", name: "Hackathon Orientation", date: "2026-10-05", start: "11:00", end: "13:00", venue: "A Block", room: "101", organizer: "Tech Society", status: "Conflict" },
+      { id: "3", name: "Robotics Club Meeting", date: "2026-10-05", start: "12:30", end: "14:00", venue: "B Block", room: "201", organizer: "Robotics Club", status: "Scheduled" },
+      { id: "4", name: "AI Research Discussion", date: "2026-10-05", start: "15:00", end: "16:30", venue: "P Block", room: "301", organizer: "CS Department", status: "Scheduled" },
+      { id: "5", name: "Web Dev Bootcamp", date: "2026-10-06", start: "09:30", end: "11:30", venue: "B Block", room: "201", organizer: "Web Dev Club", status: "Upcoming" },
+      { id: "6", name: "Campus Hackathon 2026", date: "2026-10-06", start: "14:00", end: "18:00", venue: "German Hanger", room: "", organizer: "Innovation Cell", status: "Upcoming" },
+      { id: "7", name: "Cybersecurity Seminar", date: "2026-10-07", start: "10:00", end: "12:00", venue: "A Block", room: "102", organizer: "CyberSec Group", status: "Upcoming" },
+      { id: "8", name: "Design Thinking Workshop", date: "2026-10-07", start: "13:00", end: "15:00", venue: "N Block", room: "401", organizer: "Design Guild", status: "Upcoming" },
+      { id: "9", name: "Open Source Showcase", date: "2026-10-08", start: "11:00", end: "13:00", venue: "B Block", room: "101", organizer: "FOSS Club", status: "Upcoming" },
+      { id: "10", name: "Alumni Tech Talk", date: "2026-10-09", start: "16:00", end: "18:00", venue: "German Hanger", room: "", organizer: "Alumni Relations", status: "Upcoming" },
+      { id: "11", name: "Competitive Coding Contest", date: "2026-10-10", start: "14:00", end: "17:00", venue: "P Block", room: "101", organizer: "ACM Chapter", status: "Upcoming" },
+      { id: "12", name: "Faculty Coordination Meet", date: "2026-10-04", start: "09:00", end: "10:00", venue: "N Block", room: "101", organizer: "Academic Office", status: "Completed" }
+    ];
+
+    // Format Location Helper: "A Block · Room 101" or "German Hanger"
+    function formatLocation(venue, room) {
+      const v = (venue || "").trim();
+      const r = (room || "").trim();
+      if (v.toLowerCase() === "german hanger" || !r) {
+        return v || "German Hanger";
+      }
+      return `${v} · Room ${r}`;
+    }
+
+    // Dynamic Dependent Room Number Control
+    function handleVenueChange(prefix) {
+      const venueSelect = document.getElementById(`${prefix}-venue`);
+      const roomGroup = document.getElementById(`${prefix}-room-group`);
+      const roomSelect = document.getElementById(`${prefix}-room`);
+      if (!venueSelect || !roomGroup || !roomSelect) return;
+
+      const isGermanHanger = venueSelect.value === "German Hanger";
+      if (isGermanHanger) {
+        roomGroup.style.display = "none";
+        roomSelect.disabled = true;
+        roomSelect.required = false;
+        roomSelect.value = "";
+      } else {
+        roomGroup.style.display = "block";
+        roomSelect.disabled = false;
+        roomSelect.required = true;
+        if (!roomSelect.value) {
+          roomSelect.value = "101";
+        }
+      }
+
+      if (prefix === "add" || prefix === "edit") {
+        checkModalConflictPreview(prefix);
+      }
+    }
+
+    // Quick Test Locations in Conflict Radar
+    function setCheckerLocation(venue, room) {
+      const vSelect = document.getElementById("chk-venue");
+      const rSelect = document.getElementById("chk-room");
+      if (vSelect) vSelect.value = venue;
+      handleVenueChange("chk");
+      if (rSelect && room) rSelect.value = room;
+      handleConflictCheck();
+    }
+
+    // Local Storage Helpers
+    function loadLocalEvents() {
+      try {
+        const stored = localStorage.getItem("campus_events_data");
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            return parsed;
+          }
+        }
+      } catch (e) {
+        console.warn("Could not read local storage:", e);
+      }
+      const initial = JSON.parse(JSON.stringify(SAMPLE_EVENTS));
+      saveLocalEvents(initial);
+      return initial;
+    }
+
+    function saveLocalEvents(events) {
+      try {
+        localStorage.setItem("campus_events_data", JSON.stringify(events));
+      } catch (e) {
+        console.error("Failed to write to local storage:", e);
+      }
+    }
+
+    // Backend Connection Status Indicator
+    function updateServerStatusBadge(connected) {
+      const dot = document.getElementById("server-status-dot");
+      const text = document.getElementById("server-status-text");
+      const indicator = document.getElementById("server-status-indicator");
+      const rawLink = document.getElementById("raw-json-link");
+
+      if (!dot || !text) return;
+      if (connected) {
+        dot.className = "status-dot";
+        text.textContent = "Python Server (Port 5000)";
+        if (indicator) indicator.title = "Connected to Python HTTP server. Changes sync with events.csv.";
+        if (rawLink) {
+          rawLink.href = "/api/events";
+          rawLink.style.display = "inline-flex";
+        }
+      } else {
+        dot.className = "status-dot local";
+        text.textContent = "Browser Mode (Local)";
+        if (indicator) indicator.title = "Running in browser local storage. Double-click run.bat to launch Python server and sync events.csv.";
+        if (rawLink) rawLink.style.display = "none";
+      }
+    }
+
+    // Conflict Engine Core (Venue & Room)
+    function checkConflictLocal(candidate, events, ignoreId = null) {
+      const candVenue = (candidate.venue || "").trim().toLowerCase();
+      const candRoom = (candidate.room || "").trim().toLowerCase();
+      const candDate = candidate.date;
+      const candStart = candidate.start;
+      const candEnd = candidate.end;
+
+      for (const ev of events) {
+        if (ignoreId && String(ev.id) === String(ignoreId)) continue;
+        if (ev.date === candDate) {
+          const evVenue = (ev.venue || "").trim().toLowerCase();
+          if (evVenue === candVenue) {
+            let samePlace = false;
+            if (candVenue === "german hanger") {
+              samePlace = true;
+            } else {
+              const evRoom = (ev.room || "").trim().toLowerCase();
+              samePlace = (evRoom === candRoom);
+            }
+
+            if (samePlace) {
+              if (candStart < ev.end && candEnd > ev.start) {
+                return ev;
+              }
+            }
+          }
+        }
+      }
+      return null;
+    }
+
+    function findAllConflictsLocal(events) {
+      const list = [];
+      const n = events.length;
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) {
+          const e1 = events[i];
+          const e2 = events[j];
+          if (e1.date === e2.date) {
+            const v1 = (e1.venue || "").trim().toLowerCase();
+            const v2 = (e2.venue || "").trim().toLowerCase();
+            if (v1 === v2) {
+              let samePlace = false;
+              if (v1 === "german hanger") {
+                samePlace = true;
+              } else {
+                samePlace = ((e1.room || "").trim().toLowerCase() === (e2.room || "").trim().toLowerCase());
+              }
+
+              if (samePlace) {
+                if (e1.start < e2.end && e1.end > e2.start) {
+                  const overlapStart = e1.start > e2.start ? e1.start : e2.start;
+                  const overlapEnd = e1.end < e2.end ? e1.end : e2.end;
+                  list.push({
+                    event1: e1,
+                    event2: e2,
+                    venue: e1.venue,
+                    room: e1.room || "",
+                    location: formatLocation(e1.venue, e1.room),
+                    date: e1.date,
+                    overlap_time: `${overlapStart} – ${overlapEnd}`,
+                    suggestion: `Move '${e2.name}' to another room or reschedule after ${e1.end}.`
+                  });
+                }
+              }
+            }
+          }
+        }
+      }
+      return list;
+    }
+
+    function refreshEventStatuses(events) {
+      const conflicts = findAllConflictsLocal(events);
+      const conflictIds = new Set();
+      conflicts.forEach(c => {
+        conflictIds.add(String(c.event1.id));
+        conflictIds.add(String(c.event2.id));
+      });
+
+      events.forEach(e => {
+        if (conflictIds.has(String(e.id))) {
+          e.status = "Conflict";
+        } else if (e.date > REFERENCE_DATE) {
+          e.status = "Upcoming";
+        } else if (e.date === REFERENCE_DATE) {
+          e.status = "Scheduled";
+        } else {
+          e.status = "Completed";
+        }
+      });
+      return events;
+    }
+
+    function calculateStatisticsLocal(events) {
+      const conflicts = findAllConflictsLocal(events);
+      const conflictIds = new Set();
+      conflicts.forEach(c => {
+        conflictIds.add(String(c.event1.id));
+        conflictIds.add(String(c.event2.id));
+      });
+
+      let today = 0;
+      let upcoming = 0;
+      events.forEach(e => {
+        if (e.date === REFERENCE_DATE) {
+          today++;
+        } else if (e.date > REFERENCE_DATE) {
+          upcoming++;
+        }
+      });
+
+      return {
+        total: events.length,
+        today: today,
+        upcoming: upcoming,
+        conflicts: conflictIds.size
+      };
+    }
+
+    // Modal Live Conflict Preview
+    function checkModalConflictPreview(mode = "add") {
+      const prefix = mode === "edit" ? "edit" : "add";
+      const nameInput = document.getElementById(`${prefix}-name`);
+      const dateInput = document.getElementById(`${prefix}-date`);
+      const startInput = document.getElementById(`${prefix}-start`);
+      const endInput = document.getElementById(`${prefix}-end`);
+      const venueInput = document.getElementById(`${prefix}-venue`);
+      const roomInput = document.getElementById(`${prefix}-room`);
+      const warningBox = document.getElementById(`${prefix}-conflict-warning`);
+
+      if (!warningBox || !dateInput || !startInput || !endInput || !venueInput) return;
+
+      const name = nameInput ? nameInput.value.trim() : "Event";
+      const date = dateInput.value;
+      const start = startInput.value;
+      const end = endInput.value;
+      const venue = venueInput.value;
+      const room = venue === "German Hanger" ? "" : (roomInput ? roomInput.value.trim() : "");
+      const ignoreId = mode === "edit" ? document.getElementById("edit-id").value : null;
+
+      if (date && start && end && venue && start < end) {
+        if (venue !== "German Hanger" && !room) {
+          warningBox.style.display = "none";
+          return;
+        }
+        const conflict = checkConflictLocal({ name, date, start, end, venue, room }, allEvents, ignoreId);
+        if (conflict) {
+          warningBox.style.display = "block";
+          warningBox.innerHTML = `⚠ <strong>Scheduling Conflict Detected:</strong> Overlaps with <strong>${conflict.name}</strong> (${formatTimeAMPM(conflict.start)} – ${formatTimeAMPM(conflict.end)}) in ${formatLocation(conflict.venue, conflict.room)}. You can still save it (flagged with Conflict badge), or choose a different room/time.`;
+          return;
+        }
+      }
+      warningBox.style.display = "none";
+    }
+
+    // Fetch Events & Stats (Server First, Local Storage Fallback)
+    async function fetchAllData() {
+      let loadedFromServer = false;
+
+      if (window.location.protocol.startsWith("http")) {
+        try {
+          const [resEvents, resStats, resConflicts] = await Promise.all([
+            fetch("/api/events"),
+            fetch("/api/stats"),
+            fetch("/api/conflicts")
+          ]);
+
+          if (resEvents.ok && resStats.ok && resConflicts.ok) {
+            const dataEvents = await resEvents.json();
+            const dataStats = await resStats.json();
+            const dataConflicts = await resConflicts.json();
+
+            if (dataEvents.success) {
+              allEvents = dataEvents.events;
+              allConflicts = dataConflicts.success ? dataConflicts.conflicts : findAllConflictsLocal(allEvents);
+              updateMetricsUI(dataStats.success ? dataStats.stats : calculateStatisticsLocal(allEvents));
+              loadedFromServer = true;
+              isServerConnected = true;
+              saveLocalEvents(allEvents);
+            }
+          }
+        } catch (err) {
+          console.warn("Python HTTP server unreachable, switching to local browser mode:", err);
+        }
+      }
+
+      if (!loadedFromServer) {
+        isServerConnected = false;
+        allEvents = loadLocalEvents();
+        refreshEventStatuses(allEvents);
+        allConflicts = findAllConflictsLocal(allEvents);
+        const stats = calculateStatisticsLocal(allEvents);
+        updateMetricsUI(stats);
+      }
+
+      updateServerStatusBadge(isServerConnected);
+      renderDashboardTable();
+      applyFilters();
+
+      if (document.getElementById("view-schedule") && document.getElementById("view-schedule").classList.contains("active")) {
+        renderScheduleTimeline();
+      }
+      if (document.getElementById("view-conflicts") && document.getElementById("view-conflicts").classList.contains("active")) {
+        renderConflictsPage();
+      }
+    }
+
+    function updateMetricsUI(stats) {
+      const elTotal = document.getElementById("stat-total");
+      const elToday = document.getElementById("stat-today");
+      const elUpcoming = document.getElementById("stat-upcoming");
+      const elConflicts = document.getElementById("stat-conflicts");
+      const elBadgeTotal = document.getElementById("sidebar-total-badge");
+      const elBadgeConflicts = document.getElementById("sidebar-conflicts-badge");
+
+      if (elTotal) elTotal.textContent = stats.total;
+      if (elToday) elToday.textContent = stats.today;
+      if (elUpcoming) elUpcoming.textContent = stats.upcoming;
+      if (elConflicts) elConflicts.textContent = stats.conflicts;
+      if (elBadgeTotal) elBadgeTotal.textContent = stats.total;
+      if (elBadgeConflicts) elBadgeConflicts.textContent = stats.conflicts;
+    }
+
+    // Render Status Badge
+    function renderStatusBadge(status) {
+      const s = (status || "Scheduled").toLowerCase();
+      if (s === "conflict") {
+        return `<span class="status-badge status-conflict">⚠ Conflict</span>`;
+      } else if (s === "upcoming") {
+        return `<span class="status-badge status-upcoming">Upcoming</span>`;
+      } else if (s === "completed") {
+        return `<span class="status-badge status-completed">Completed</span>`;
+      }
+      return `<span class="status-badge status-scheduled">Scheduled</span>`;
+    }
+
+    // Render Dashboard Table (Dynamic, sorted chronologically, shows real events)
+    function renderDashboardTable() {
+      const tbody = document.getElementById("dashboard-events-tbody");
+      if (!tbody) return;
+      tbody.innerHTML = "";
+
+      const sorted = [...allEvents].sort((a, b) => {
+        if (a.date !== b.date) return a.date.localeCompare(b.date);
+        return a.start.localeCompare(b.start);
+      });
+
+      const activeEvents = sorted.filter(e => e.date >= REFERENCE_DATE);
+      const displayEvents = activeEvents.length > 0 ? activeEvents.slice(0, 8) : sorted.slice(0, 8);
+
+      if (displayEvents.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 28px; color: var(--text-muted);">No campus events found. Click "+ Add Event" above to create one.</td></tr>`;
+        return;
+      }
+
+      displayEvents.forEach(e => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="event-title-cell">${e.name}</td>
+          <td>${formatDateNice(e.date)}</td>
+          <td>${formatTimeAMPM(e.start)} – ${formatTimeAMPM(e.end)}</td>
+          <td><span class="venue-badge">${formatLocation(e.venue, e.room)}</span></td>
+          <td>${e.organizer || "Campus Club"}</td>
+          <td>${renderStatusBadge(e.status)}</td>
+          <td>
+            <div class="actions-group">
+              <button class="icon-btn" title="Edit" onclick="openEditModal('${e.id}')">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+              </button>
+              <button class="icon-btn icon-btn-danger" title="Delete" onclick="openDeleteModal('${e.id}', '${(e.name || '').replace(/'/g, "\\'")}')">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+              </button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Filter & Search on Events Page
+    function applyFilters() {
+      const qInput = document.getElementById("event-search-input");
+      const vInput = document.getElementById("filter-venue");
+      const sInput = document.getElementById("filter-status");
+      const dInput = document.getElementById("filter-date");
+
+      const q = qInput ? qInput.value.toLowerCase().trim() : "";
+      const v = vInput ? vInput.value : "";
+      const s = sInput ? sInput.value : "";
+      const d = dInput ? dInput.value : "";
+
+      const filtered = allEvents.filter(e => {
+        const matchesQ = !q || e.name.toLowerCase().includes(q) || ((e.organizer || "").toLowerCase().includes(q)) || ((e.room || "").toLowerCase().includes(q));
+        const matchesV = !v || e.venue === v;
+        const matchesS = !s || e.status === s;
+        const matchesD = !d || e.date === d;
+        return matchesQ && matchesV && matchesS && matchesD;
+      });
+
+      const tbody = document.getElementById("all-events-tbody");
+      if (!tbody) return;
+      tbody.innerHTML = "";
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 32px; color: var(--text-muted);">No events found matching your filter criteria.</td></tr>`;
+        return;
+      }
+
+      filtered.forEach(e => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="event-title-cell">${e.name}</td>
+          <td>${formatDateNice(e.date)}</td>
+          <td>${formatTimeAMPM(e.start)} – ${formatTimeAMPM(e.end)}</td>
+          <td><span class="venue-badge">${formatLocation(e.venue, e.room)}</span></td>
+          <td>${e.organizer || "Campus Club"}</td>
+          <td>${renderStatusBadge(e.status)}</td>
+          <td>
+            <div class="actions-group">
+              <button class="btn btn-secondary btn-sm" style="padding: 4px 8px; font-size: 11.5px;" onclick="checkThisEventConflict('${(e.name || '').replace(/'/g, "\\'")}', '${e.date}', '${e.start}', '${e.end}', '${e.venue}', '${e.room || ""}')">Check Conflict</button>
+              <button class="icon-btn" title="Edit" onclick="openEditModal('${e.id}')">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+              </button>
+              <button class="icon-btn icon-btn-danger" title="Delete" onclick="openDeleteModal('${e.id}', '${(e.name || '').replace(/'/g, "\\'")}')">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+              </button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function resetFilters() {
+      const q = document.getElementById("event-search-input");
+      const v = document.getElementById("filter-venue");
+      const s = document.getElementById("filter-status");
+      const d = document.getElementById("filter-date");
+      if (q) q.value = "";
+      if (v) v.value = "";
+      if (s) s.value = "";
+      if (d) d.value = "";
+      applyFilters();
+    }
+
+    // Handle Conflict Check submission
+    async function handleConflictCheck(event) {
+      if (event) event.preventDefault();
+
+      const name = document.getElementById("chk-name").value.trim();
+      const date = document.getElementById("chk-date").value;
+      const start = document.getElementById("chk-start").value;
+      const end = document.getElementById("chk-end").value;
+      const venue = document.getElementById("chk-venue").value;
+      const room = venue === "German Hanger" ? "" : document.getElementById("chk-room").value.trim();
+
+      const resultBox = document.getElementById("conflict-result-box");
+      if (!resultBox) return;
+      resultBox.style.display = "block";
+
+      if (!name || !date || !start || !end || !venue) {
+        resultBox.innerHTML = `
+          <div class="feedback-card feedback-conflict">
+            <div class="feedback-icon">!</div>
+            <div class="feedback-content">
+              <div class="feedback-headline">Validation Error</div>
+              <div class="feedback-desc">All fields (Name, Date, Start, End, Venue) are required.</div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (venue !== "German Hanger" && !room) {
+        resultBox.innerHTML = `
+          <div class="feedback-card feedback-conflict">
+            <div class="feedback-icon">!</div>
+            <div class="feedback-content">
+              <div class="feedback-headline">Validation Error</div>
+              <div class="feedback-desc">Room number is required for ${venue}.</div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (end <= start) {
+        resultBox.innerHTML = `
+          <div class="feedback-card feedback-conflict">
+            <div class="feedback-icon">!</div>
+            <div class="feedback-content">
+              <div class="feedback-headline">Validation Error</div>
+              <div class="feedback-desc">End time must be later than start time.</div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      let conflicting = null;
+
+      if (isServerConnected) {
+        try {
+          const res = await fetch("/api/check-conflict", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name, date, start, end, venue, room })
+          });
+          const data = await res.json();
+          if (data.success && data.has_conflict) {
+            conflicting = data.conflicting_event;
+          } else if (data.success && !data.has_conflict) {
+            conflicting = null;
+          }
+        } catch (err) {
+          conflicting = checkConflictLocal({ name, date, start, end, venue, room }, allEvents);
+        }
+      } else {
+        conflicting = checkConflictLocal({ name, date, start, end, venue, room }, allEvents);
+      }
+
+      if (conflicting) {
+        const confLocation = formatLocation(conflicting.venue, conflicting.room);
+        const reqLocation = formatLocation(venue, room);
+        resultBox.innerHTML = `
+          <div class="feedback-card feedback-conflict">
+            <div class="feedback-icon">⚠</div>
+            <div class="feedback-content">
+              <div class="feedback-headline">⚠ Scheduling conflict detected</div>
+              <div class="feedback-desc">
+                <strong>${name}</strong> overlaps with existing event <strong>${conflicting.name}</strong>.
+              </div>
+              <div class="conflict-breakdown">
+                <div class="breakdown-item">
+                  <strong>Location</strong>
+                  <span>${confLocation}</span>
+                </div>
+                <div class="breakdown-item">
+                  <strong>Existing Event Time</strong>
+                  <span>${formatTimeAMPM(conflicting.start)} – ${formatTimeAMPM(conflicting.end)}</span>
+                </div>
+                <div class="breakdown-item">
+                  <strong>Requested Time</strong>
+                  <span>${formatTimeAMPM(start)} – ${formatTimeAMPM(end)}</span>
+                </div>
+              </div>
+              <div style="margin-top: 10px; font-size: 12.5px; color: var(--text-secondary);">
+                💡 <strong>Suggested resolution:</strong> Move "${name}" to another room/venue, or schedule after ${formatTimeAMPM(conflicting.end)}.
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        const locName = formatLocation(venue, room);
+        resultBox.innerHTML = `
+          <div class="feedback-card feedback-success">
+            <div class="feedback-icon">✓</div>
+            <div class="feedback-content">
+              <div class="feedback-headline">✓ No conflict detected</div>
+              <div class="feedback-desc">
+                Location <strong>${locName}</strong> is completely free from ${formatTimeAMPM(start)} to ${formatTimeAMPM(end)} on ${formatDateNice(date)}.
+              </div>
+              <button class="btn btn-primary btn-sm" style="margin-top: 8px;" onclick="prefillAndAdd('${name.replace(/'/g, "\\'")}', '${date}', '${start}', '${end}', '${venue}', '${room}')">
+                + Schedule This Event Now
+              </button>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function checkThisEventConflict(name, date, start, end, venue, room) {
+      switchTab("dashboard");
+      document.getElementById("chk-name").value = name;
+      document.getElementById("chk-date").value = date;
+      document.getElementById("chk-start").value = start;
+      document.getElementById("chk-end").value = end;
+      document.getElementById("chk-venue").value = venue;
+      handleVenueChange("chk");
+      if (venue !== "German Hanger" && room) {
+        document.getElementById("chk-room").value = room;
+      }
+      handleConflictCheck();
+    }
+
+    function prefillAndAdd(name, date, start, end, venue, room) {
+      openAddModal();
+      document.getElementById("add-name").value = name;
+      document.getElementById("add-date").value = date;
+      document.getElementById("add-start").value = start;
+      document.getElementById("add-end").value = end;
+      document.getElementById("add-venue").value = venue;
+      handleVenueChange("add");
+      if (venue !== "German Hanger" && room) {
+        document.getElementById("add-room").value = room;
+      }
+      checkModalConflictPreview("add");
+    }
+
+    // Schedule Timeline Rendering
+    function shiftScheduleDay(delta) {
+      const picker = document.getElementById("schedule-day-picker");
+      const d = new Date(picker.value);
+      d.setDate(d.getDate() + delta);
+      picker.value = d.toISOString().split("T")[0];
+      renderScheduleTimeline();
+    }
+
+    function setScheduleToOct5() {
+      document.getElementById("schedule-day-picker").value = "2026-10-05";
+      renderScheduleTimeline();
+    }
+
+    function renderScheduleTimeline() {
+      const selectedDate = document.getElementById("schedule-day-picker").value;
+      const listContainer = document.getElementById("timeline-hours-list");
+      if (!listContainer) return;
+      listContainer.innerHTML = "";
+
+      const dayEvents = allEvents.filter(e => e.date === selectedDate);
+      document.getElementById("schedule-count-label").textContent = `${dayEvents.length} event(s) scheduled on ${formatDateNice(selectedDate)}`;
+
+      const hours = [
+        "08:00", "09:00", "10:00", "11:00", "12:00",
+        "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00"
+      ];
+
+      hours.forEach(hour => {
+        const slotDiv = document.createElement("div");
+        slotDiv.className = "timeline-slot";
+
+        const hourInt = parseInt(hour.split(":")[0], 10);
+        const matchingEvents = dayEvents.filter(e => {
+          const eStartHour = parseInt(e.start.split(":")[0], 10);
+          return eStartHour === hourInt;
+        });
+
+        let eventsHTML = "";
+        if (matchingEvents.length > 0) {
+          matchingEvents.forEach(e => {
+            const isConflict = e.status === "Conflict";
+            eventsHTML += `
+              <div class="timeline-event-card ${isConflict ? 'conflict-card' : ''}">
+                <div>
+                  <div class="timeline-event-title">${e.name} ${isConflict ? '⚠ [Conflict Overlap]' : ''}</div>
+                  <div class="timeline-event-sub">
+                    ${formatTimeAMPM(e.start)} – ${formatTimeAMPM(e.end)} • Location: <strong>${formatLocation(e.venue, e.room)}</strong> • Org: ${e.organizer || 'Campus Club'}
+                  </div>
+                </div>
+                <button class="btn btn-secondary btn-sm" style="padding: 4px 8px; font-size: 11px;" onclick="openEditModal('${e.id}')">Edit</button>
+              </div>
+            `;
+          });
+        }
+
+        slotDiv.innerHTML = `
+          <div class="slot-time">${hour}</div>
+          <div class="slot-content">
+            ${eventsHTML}
+          </div>
+        `;
+        listContainer.appendChild(slotDiv);
+      });
+    }
+
+    // Conflicts Page Rendering
+    function renderConflictsPage() {
+      const container = document.getElementById("conflicts-cards-container");
+      if (!container) return;
+      container.innerHTML = "";
+
+      if (allConflicts.length === 0) {
+        container.innerHTML = `
+          <div style="padding: 40px; text-align: center; color: var(--text-muted); background: var(--bg-card); border-radius: var(--radius-lg); border: 1px solid var(--border-subtle);">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--success); margin-bottom: 12px;"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            <div style="font-size: 16px; font-weight: 600; color: var(--text-main);">No Conflicts Detected</div>
+            <p style="font-size: 13px; margin-top: 4px;">All scheduled events have distinct rooms or non-overlapping time slots.</p>
+          </div>
+        `;
+        return;
+      }
+
+      allConflicts.forEach(c => {
+        const card = document.createElement("div");
+        card.className = "conflict-item-card";
+        card.innerHTML = `
+          <div class="conflict-item-header">
+            <div class="conflict-pair-title">
+              <span>CONFLICT</span>
+              <span>${c.event1.name} × ${c.event2.name}</span>
+            </div>
+            <span class="badge-alert" style="padding: 4px 10px; border-radius: var(--radius-full); font-size: 12px; font-weight: 600;">
+              Overlapping Location
+            </span>
+          </div>
+
+          <div class="conflict-details-grid">
+            <div>
+              <span style="color: var(--text-muted); font-size: 11px; text-transform: uppercase;">Location</span>
+              <div style="font-weight: 600; color: var(--text-main); margin-top: 2px;">${formatLocation(c.venue, c.room)}</div>
+            </div>
+            <div>
+              <span style="color: var(--text-muted); font-size: 11px; text-transform: uppercase;">Date</span>
+              <div style="font-weight: 600; color: var(--text-main); margin-top: 2px;">${formatDateNice(c.date)}</div>
+            </div>
+            <div>
+              <span style="color: var(--text-muted); font-size: 11px; text-transform: uppercase;">Event 1 Timing</span>
+              <div style="margin-top: 2px;">${formatTimeAMPM(c.event1.start)} – ${formatTimeAMPM(c.event1.end)}</div>
+            </div>
+            <div>
+              <span style="color: var(--text-muted); font-size: 11px; text-transform: uppercase;">Event 2 Timing</span>
+              <div style="margin-top: 2px;">${formatTimeAMPM(c.event2.start)} – ${formatTimeAMPM(c.event2.end)}</div>
+            </div>
+          </div>
+
+          <div class="conflict-suggestion-box">
+            💡 <strong>Suggested resolution:</strong> ${c.suggestion}
+          </div>
+
+          <div style="display: flex; gap: 10px; justify-content: flex-end;">
+            <button class="btn btn-secondary btn-sm" onclick="openEditModal('${c.event1.id}')">Edit ${c.event1.name}</button>
+            <button class="btn btn-primary btn-sm" onclick="openEditModal('${c.event2.id}')">Reschedule ${c.event2.name}</button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    // Modal Handlers: Add Event
+    function openAddModal() {
+      document.getElementById("add-event-form").reset();
+      document.getElementById("add-date").value = "2026-10-05";
+      document.getElementById("add-start").value = "14:00";
+      document.getElementById("add-end").value = "16:00";
+      document.getElementById("add-venue").value = "A Block";
+      handleVenueChange("add");
+      document.getElementById("add-room").value = "101";
+      document.getElementById("add-organizer").value = "Coding Club";
+      document.getElementById("add-modal").classList.add("open");
+      checkModalConflictPreview("add");
+    }
+
+    function closeAddModal() {
+      document.getElementById("add-modal").classList.remove("open");
+    }
+
+    async function submitAddEvent(event) {
+      event.preventDefault();
+      const name = document.getElementById("add-name").value.trim();
+      const date = document.getElementById("add-date").value;
+      const start = document.getElementById("add-start").value;
+      const end = document.getElementById("add-end").value;
+      const venue = document.getElementById("add-venue").value;
+      const room = venue === "German Hanger" ? "" : document.getElementById("add-room").value.trim();
+      const organizer = document.getElementById("add-organizer").value.trim() || "Campus Club";
+
+      if (!name || !date || !start || !end || !venue) {
+        showToast("Please fill in all required fields.", "warning");
+        return;
+      }
+      if (venue !== "German Hanger" && !room) {
+        showToast(`Room number is required for ${venue}.`, "warning");
+        return;
+      }
+      if (end <= start) {
+        showToast("End time must be later than start time.", "danger");
+        return;
+      }
+
+      const candidate = { name, date, start, end, venue, room, organizer };
+      const conflict = checkConflictLocal(candidate, allEvents);
+
+      // 1. Try Python Server if connected
+      if (isServerConnected) {
+        try {
+          const res = await fetch("/api/add-event", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name, date, start, end, venue, room, organizer })
+          });
+          const data = await res.json();
+          if (data.success) {
+            closeAddModal();
+            showToast(data.message, conflict ? "warning" : "success");
+            await fetchAllData();
+            return;
+          }
+        } catch (err) {
+          console.warn("Python server save failed, saving to local browser storage:", err);
+          isServerConnected = false;
+          updateServerStatusBadge(false);
+        }
+      }
+
+      // 2. Local Fallback Save
+      let maxId = 0;
+      allEvents.forEach(e => {
+        const val = parseInt(e.id, 10);
+        if (!isNaN(val) && val > maxId) maxId = val;
+      });
+      candidate.id = String(maxId + 1);
+
+      if (conflict) {
+        candidate.status = "Conflict";
+      } else if (date > REFERENCE_DATE) {
+        candidate.status = "Upcoming";
+      } else if (date === REFERENCE_DATE) {
+        candidate.status = "Scheduled";
+      } else {
+        candidate.status = "Completed";
+      }
+
+      allEvents.push(candidate);
+      refreshEventStatuses(allEvents);
+      saveLocalEvents(allEvents);
+
+      closeAddModal();
+      if (conflict) {
+        showToast(`⚠ Event added with conflict: Overlaps with '${conflict.name}'.`, "warning");
+      } else {
+        showToast(`✓ Event '${name}' scheduled in ${formatLocation(venue, room)}!`, "success");
+      }
+
+      allConflicts = findAllConflictsLocal(allEvents);
+      updateMetricsUI(calculateStatisticsLocal(allEvents));
+      renderDashboardTable();
+      applyFilters();
+
+      if (document.getElementById("view-schedule") && document.getElementById("view-schedule").classList.contains("active")) {
+        renderScheduleTimeline();
+      }
+      if (document.getElementById("view-conflicts") && document.getElementById("view-conflicts").classList.contains("active")) {
+        renderConflictsPage();
+      }
+    }
+
+    // Modal Handlers: Edit Event
+    function openEditModal(id) {
+      const e = allEvents.find(item => String(item.id) === String(id));
+      if (!e) return;
+      document.getElementById("edit-id").value = e.id;
+      document.getElementById("edit-name").value = e.name;
+      document.getElementById("edit-date").value = e.date;
+      document.getElementById("edit-start").value = e.start;
+      document.getElementById("edit-end").value = e.end;
+      document.getElementById("edit-venue").value = e.venue;
+      handleVenueChange("edit");
+      if (e.venue !== "German Hanger" && e.room) {
+        document.getElementById("edit-room").value = e.room;
+      }
+      document.getElementById("edit-organizer").value = e.organizer || "Campus Club";
+
+      document.getElementById("edit-modal").classList.add("open");
+      checkModalConflictPreview("edit");
+    }
+
+    function closeEditModal() {
+      document.getElementById("edit-modal").classList.remove("open");
+    }
+
+    async function submitEditEvent(event) {
+      event.preventDefault();
+      const id = document.getElementById("edit-id").value;
+      const name = document.getElementById("edit-name").value.trim();
+      const date = document.getElementById("edit-date").value;
+      const start = document.getElementById("edit-start").value;
+      const end = document.getElementById("edit-end").value;
+      const venue = document.getElementById("edit-venue").value;
+      const room = venue === "German Hanger" ? "" : document.getElementById("edit-room").value.trim();
+      const organizer = document.getElementById("edit-organizer").value.trim() || "Campus Club";
+
+      if (!name || !date || !start || !end || !venue) {
+        showToast("Please fill in all required fields.", "warning");
+        return;
+      }
+      if (venue !== "German Hanger" && !room) {
+        showToast(`Room number is required for ${venue}.`, "warning");
+        return;
+      }
+      if (end <= start) {
+        showToast("End time must be later than start time.", "danger");
+        return;
+      }
+
+      // 1. Try Python Server
+      if (isServerConnected) {
+        try {
+          const res = await fetch("/api/update-event", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id, name, date, start, end, venue, room, organizer })
+          });
+          const data = await res.json();
+          if (data.success) {
+            closeEditModal();
+            showToast("✓ Event updated successfully!", "success");
+            await fetchAllData();
+            return;
+          }
+        } catch (err) {
+          console.warn("Python server update failed, saving locally:", err);
+          isServerConnected = false;
+          updateServerStatusBadge(false);
+        }
+      }
+
+      // 2. Local Fallback Update
+      const targetIndex = allEvents.findIndex(item => String(item.id) === String(id));
+      if (targetIndex !== -1) {
+        allEvents[targetIndex] = {
+          id: String(id),
+          name, date, start, end, venue, room, organizer
+        };
+        refreshEventStatuses(allEvents);
+        saveLocalEvents(allEvents);
+        closeEditModal();
+        showToast(`✓ Event '${name}' updated successfully!`, "success");
+        allConflicts = findAllConflictsLocal(allEvents);
+        updateMetricsUI(calculateStatisticsLocal(allEvents));
+        renderDashboardTable();
+        applyFilters();
+
+        if (document.getElementById("view-schedule") && document.getElementById("view-schedule").classList.contains("active")) {
+          renderScheduleTimeline();
+        }
+        if (document.getElementById("view-conflicts") && document.getElementById("view-conflicts").classList.contains("active")) {
+          renderConflictsPage();
+        }
+      }
+    }
+
+    // Modal Handlers: Delete Event
+    function openDeleteModal(id, name) {
+      deleteTargetId = id;
+      document.getElementById("delete-event-name").textContent = `"${name}"`;
+      document.getElementById("delete-modal").classList.add("open");
+    }
+
+    function closeDeleteModal() {
+      deleteTargetId = null;
+      document.getElementById("delete-modal").classList.remove("open");
+    }
+
+    async function confirmDeleteEvent() {
+      if (!deleteTargetId) return;
+
+      const targetId = deleteTargetId;
+      const targetEvent = allEvents.find(e => String(e.id) === String(targetId));
+      const eventName = targetEvent ? targetEvent.name : "Event";
+
+      // 1. Try Python Server
+      if (isServerConnected) {
+        try {
+          const res = await fetch("/api/delete-event", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: targetId })
+          });
+          const data = await res.json();
+          if (data.success) {
+            closeDeleteModal();
+            showToast(`✓ Removed '${eventName}'.`, "success");
+            await fetchAllData();
+            return;
+          }
+        } catch (err) {
+          console.warn("Python server delete failed, deleting locally:", err);
+          isServerConnected = false;
+          updateServerStatusBadge(false);
+        }
+      }
+
+      // 2. Local Fallback Delete
+      allEvents = allEvents.filter(e => String(e.id) !== String(targetId));
+      refreshEventStatuses(allEvents);
+      saveLocalEvents(allEvents);
+      closeDeleteModal();
+      showToast(`✓ Removed '${eventName}'.`, "success");
+
+      allConflicts = findAllConflictsLocal(allEvents);
+      updateMetricsUI(calculateStatisticsLocal(allEvents));
+      renderDashboardTable();
+      applyFilters();
+
+      if (document.getElementById("view-schedule") && document.getElementById("view-schedule").classList.contains("active")) {
+        renderScheduleTimeline();
+      }
+      if (document.getElementById("view-conflicts") && document.getElementById("view-conflicts").classList.contains("active")) {
+        renderConflictsPage();
+      }
+    }
+
+    // Reset Sample Data
+    async function resetToSampleEvents() {
+      if (!confirm("Reset back to original 12 sample events?")) return;
+
+      if (isServerConnected) {
+        try {
+          const res = await fetch("/api/reset-sample", { method: "POST" });
+          const data = await res.json();
+          if (data.success) {
+            showToast("✓ 12 Sample campus events restored.", "success");
+            await fetchAllData();
+            return;
+          }
+        } catch (err) {
+          console.warn("Reset failed on server, resetting locally:", err);
+        }
+      }
+
+      allEvents = JSON.parse(JSON.stringify(SAMPLE_EVENTS));
+      saveLocalEvents(allEvents);
+      refreshEventStatuses(allEvents);
+      allConflicts = findAllConflictsLocal(allEvents);
+      updateMetricsUI(calculateStatisticsLocal(allEvents));
+      renderDashboardTable();
+      applyFilters();
+      showToast("✓ 12 Sample campus events restored.", "success");
+    }
+
+    // Export Events to CSV Download
+    function exportEventsToCSV() {
+      const headers = ["id", "name", "date", "start", "end", "venue", "room", "organizer", "status"];
+      const rows = allEvents.map(e => [
+        e.id,
+        `"${(e.name || '').replace(/"/g, '""')}"`,
+        e.date,
+        e.start,
+        e.end,
+        `"${(e.venue || '').replace(/"/g, '""')}"`,
+        `"${(e.room || '').replace(/"/g, '""')}"`,
+        `"${(e.organizer || 'Campus Club').replace(/"/g, '""')}"`,
+        e.status
+      ]);
+      const csvContent = [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.setAttribute("href", url);
+      link.setAttribute("download", "events.csv");
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast("✓ Exported events.csv successfully!", "success");
+    }
+
+    // Modal Live Event Listeners
+    ["add-date", "add-start", "add-end", "add-venue", "add-room"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("change", () => checkModalConflictPreview("add"));
+    });
+    ["edit-date", "edit-start", "edit-end", "edit-venue", "edit-room"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("change", () => checkModalConflictPreview("edit"));
+    });
+
+    // Keyboard navigation (Esc closes modals)
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeAddModal();
+        closeEditModal();
+        closeDeleteModal();
+      }
+    });
+
+    // Initial load
+    window.addEventListener("DOMContentLoaded", () => {
+      handleVenueChange("chk");
+      fetchAllData();
+    });
+
+
+  </script>
+</body>
+</html>

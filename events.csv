@@ -1,0 +1,14 @@
+id,name,date,start,end,venue,room,organizer,status
+1,Python Workshop,2026-10-05,10:00,12:00,A Block,101,Coding Club,Conflict
+2,Hackathon Orientation,2026-10-05,11:00,13:00,A Block,101,Tech Society,Conflict
+3,Robotics Club Meeting,2026-10-05,12:30,14:00,B Block,201,Robotics Club,Scheduled
+4,AI Research Discussion,2026-10-05,15:00,16:30,P Block,301,CS Department,Scheduled
+5,Web Dev Bootcamp,2026-10-06,09:30,11:30,B Block,201,Web Dev Club,Upcoming
+6,Campus Hackathon 2026,2026-10-06,14:00,18:00,German Hanger,,Innovation Cell,Upcoming
+7,Cybersecurity Seminar,2026-10-07,10:00,12:00,A Block,102,CyberSec Group,Upcoming
+8,Design Thinking Workshop,2026-10-07,13:00,15:00,N Block,401,Design Guild,Upcoming
+9,Open Source Showcase,2026-10-08,11:00,13:00,B Block,101,FOSS Club,Upcoming
+10,Alumni Tech Talk,2026-10-09,16:00,18:00,German Hanger,,Alumni Relations,Upcoming
+11,Competitive Coding Contest,2026-10-10,14:00,17:00,P Block,101,ACM Chapter,Upcoming
+12,Faculty Coordination Meet,2026-10-04,09:00,10:00,N Block,101,Academic Office,Completed
+13,12345,2026-10-05,14:00,16:00,German Hanger,,Coding Club,Scheduled
